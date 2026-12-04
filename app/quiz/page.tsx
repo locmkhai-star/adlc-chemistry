@@ -27,6 +27,8 @@ export default function QuizPage() {
       const { data, error } = await supabase.from("questions").select("*");
       
       if (error) {
+              console.log("--- KIỂM TRA KẾT NỐI ---");
+      console.log("Độ dài của Key đang dùng:", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.length);
         console.error("Lỗi lấy dữ liệu:", error);
       } else {
         setQuestions(data || []);
@@ -40,16 +42,43 @@ export default function QuizPage() {
     setSelectedAnswer(option);
   };
 
-  const handleNextQuestion = () => {
+    const handleNextQuestion = async () => {
+    // 1. Tính điểm mới
+    let finalScore = score;
     if (selectedAnswer === questions[currentQuestion].correct_answer) {
-      setScore(score + 1);
+      finalScore = score + 1;
+      setScore(finalScore);
     }
 
-    if (currentQuestion + 1 < questions.length) {
+    // 2. Nếu đã hết câu hỏi -> Lưu điểm vào Supabase
+    if (currentQuestion + 1 === questions.length) {
+      
+      // Hỏi tên học sinh
+      const studentName = prompt("Nhập tên của bạn để lưu kết quả:");
+      
+      if (studentName) {
+        // Gửi dữ liệu lên Supabase
+        const { error } = await supabase.from("attempts").insert([
+          {
+            student_name: studentName,
+            score: finalScore,
+            total_questions: questions.length,
+          }
+        ]);
+        
+        if (error) {
+          alert("Lỗi khi lưu điểm: " + error.message);
+          console.error(error);
+        } else {
+          alert("Đã lưu kết quả thành công!");
+        }
+      }
+      
+      setShowResult(true);
+    } else {
+      // Nếu chưa hết câu, chuyển câu tiếp theo
       setCurrentQuestion(currentQuestion + 1);
       setSelectedAnswer(null);
-    } else {
-      setShowResult(true);
     }
   };
 
@@ -89,7 +118,7 @@ export default function QuizPage() {
   }
 
   const question = questions[currentQuestion];
-
+console.log("URL ĐANG DÙNG LÀ:", process.env.NEXT_PUBLIC_SUPABASE_URL);
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-blue-50 p-6">
       <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-2xl">
