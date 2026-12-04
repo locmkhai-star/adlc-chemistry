@@ -16,9 +16,13 @@ export default function DashboardPage() {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Trạng thái cho phần AI
+  const [aiResult, setAiResult] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState("");
+
   useEffect(() => {
     async function fetchAttempts() {
-      // Lấy dữ liệu từ bảng 'attempts', sắp xếp mới nhất lên đầu
       const { data, error } = await supabase
         .from("attempts")
         .select("*")
@@ -33,6 +37,31 @@ export default function DashboardPage() {
     }
     fetchAttempts();
   }, []);
+
+  // Hàm gọi AI
+  const handleGetRecommendation = async (studentName: string, score: number, total: number) => {
+    setSelectedStudent(studentName);
+    setAiLoading(true);
+    setAiResult(null);
+
+    try {
+      const res = await fetch("/api/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentName, score, total }),
+      });
+      const data = await res.json();
+      if (data.recommendation) {
+        setAiResult(data.recommendation);
+      } else {
+        setAiResult("Có lỗi xảy ra khi gọi AI.");
+      }
+    } catch (error) {
+      setAiResult("Không thể kết nối đến máy chủ AI.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   if (isLoading) {
     return <div className="p-10 text-center">Đang tải dữ liệu lớp học...</div>;
@@ -49,7 +78,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Thống kê nhanh */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
             <h3 className="text-gray-500 font-medium mb-2">Tổng số lượt làm bài</h3>
             <p className="text-3xl font-bold text-gray-800">{attempts.length}</p>
@@ -65,19 +94,20 @@ export default function DashboardPage() {
         </div>
 
         {/* Bảng danh sách học sinh */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-8">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200 text-gray-600">
                 <th className="p-4 font-semibold">Học sinh</th>
                 <th className="p-4 font-semibold">Điểm số</th>
                 <th className="p-4 font-semibold">Thời gian nộp</th>
+                <th className="p-4 font-semibold">Hành động</th>
               </tr>
             </thead>
             <tbody>
               {attempts.length === 0 ? (
                 <tr>
-                  <td colSpan={3} className="p-8 text-center text-gray-500">
+                  <td colSpan={4} className="p-8 text-center text-gray-500">
                     Chưa có học sinh nào làm bài.
                   </td>
                 </tr>
@@ -95,7 +125,15 @@ export default function DashboardPage() {
                       </span>
                     </td>
                     <td className="p-4 text-gray-500">
-                      {new Date(attempt.created_at).toLocaleString("vi-VN")}
+                      {attempt.created_at ? new Date(attempt.created_at).toLocaleString("vi-VN") : "N/A"}
+                    </td>
+                    <td className="p-4">
+                      <button 
+                        onClick={() => handleGetRecommendation(attempt.student_name, attempt.score, attempt.total_questions)}
+                        className="bg-purple-100 text-purple-700 px-3 py-1 rounded-md text-sm font-semibold hover:bg-purple-200 transition"
+                      >
+                        ✨ Gợi ý AI
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -103,6 +141,20 @@ export default function DashboardPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Khung hiển thị kết quả AI */}
+        {selectedStudent && (
+          <div className="bg-purple-50 border border-purple-200 rounded-xl p-6 shadow-sm">
+            <h3 className="text-xl font-bold text-purple-800 mb-3 flex items-center gap-2">
+              <span className="text-2xl">🤖</span> Gợi ý lộ trình cho: {selectedStudent}
+            </h3>
+            {aiLoading ? (
+              <p className="text-purple-600 animate-pulse font-medium">AI đang phân tích và viết lời khuyên...</p>
+            ) : (
+              <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">{aiResult}</p>
+            )}
+          </div>
+        )}
       </div>
     </main>
   );
