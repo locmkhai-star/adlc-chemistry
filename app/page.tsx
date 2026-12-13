@@ -29,6 +29,12 @@ export default function Home() {
           >
             Vào trang Giáo viên
           </Link>
+          <Link 
+            href="/upload" 
+            className="bg-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-700 transition text-center"
+          >
+            Tải file ZIP
+          </Link>
         </div>
       </div>
     </main>
