@@ -5,7 +5,7 @@ export default function Home() {
     <main className="flex min-h-screen flex-col items-center justify-center p-24 bg-blue-50">
       <div className="text-center">
         <h1 className="text-5xl font-bold text-blue-600 mb-4">
-          Hóa Học THPT
+          Hóa Học Thầy Lộc
         </h1>
         <p className="text-xl text-gray-700 mb-8">
           Chào mừng bạn đến với App Học Tập Cá Nhân Hóa!
