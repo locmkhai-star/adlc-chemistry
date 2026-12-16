@@ -17,8 +17,8 @@ export async function POST(req: Request) {
     const pdf = await getDocumentProxy(buffer);
     const { text } = await extractText(pdf, { mergePages: true });
 
-    // 2. Gửi text cho Gemini phân tích
-                const prompt = `Bạn là một giáo viên Hóa học THPT tâm lý và giỏi chuyên môn.
+    // 2. Chuẩn bị prompt
+    const prompt = `Bạn là một giáo viên Hóa học THPT tâm lý và giỏi chuyên môn.
 Dưới đây là kết quả bài làm của học sinh:
 ---
 ${text}
@@ -37,27 +37,41 @@ QUY TẮC TRÌNH BÀY BẮT BUỘC:
 - Sử dụng ký hiệu đơn giản như ->, ↑, ↓, H2O, H2, CO2.
 - Xưng hô là "Thầy/Cô" và "Em". Trả lời bằng tiếng Việt, trình bày rõ ràng.`;
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+    // 3. Hàm gọi Gemini có tự động thử lại khi gặp lỗi 503
+    async function callGeminiWithRetry(prompt: string, maxRetries = 3) {
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${process.env.GEMINI_API_KEY}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+          }
+        );
+        
+        const data = await res.json();
+        
+        // Nếu thành công, trả về kết quả
+        if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+          return data.candidates[0].content.parts[0].text;
+        }
+        
+        // Nếu là lỗi 503 (quá tải) và còn lượt thử, chờ rồi thử lại
+        if (data.error?.code === 503 && attempt < maxRetries) {
+          const waitTime = attempt * 3000; // Chờ 3s, 6s, 9s...
+          console.log(`Gemini quá tải (lần ${attempt}), thử lại sau ${waitTime/1000}s...`);
+          await new Promise(resolve => setTimeout(resolve, waitTime));
+          continue;
+        }
+        
+        // Các lỗi khác thì trả về thông báo
+        return `Lỗi AI: ${data.error?.message || "Không có phản hồi."}`;
       }
-    );
-
-    const geminiData = await geminiRes.json();
-    
-    // Kiểm tra nếu Gemini báo lỗi
-    if (geminiData.error) {
-      console.error("Gemini API Error:", geminiData.error);
-      return NextResponse.json({ 
-        text, 
-        analysis: `Lỗi AI: ${geminiData.error.message}` 
-      });
+      return "Lỗi AI: Model quá tải sau nhiều lần thử.";
     }
 
-    const analysis = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
+    // 4. Gọi Gemini với retry
+    const analysis = await callGeminiWithRetry(prompt);
 
     return NextResponse.json({ text, analysis });
   } catch (error) {

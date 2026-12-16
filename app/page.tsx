@@ -7,33 +7,32 @@ export default function Home() {
         <h1 className="text-5xl font-bold text-blue-600 mb-4">
           Hóa Học Thầy Lộc
         </h1>
-        <p className="text-xl text-gray-700 mb-8">
+        <p className="text-xl text-gray-700 mb-10">
           Chào mừng bạn đến với App Học Tập Cá Nhân Hóa!
         </p>
         
-                <div className="flex flex-col md:flex-row gap-4 justify-center">
+        <div className="flex flex-col md:flex-row gap-4 justify-center">
+          {/* Dành cho Học sinh */}
           <Link 
-            href="/quiz" 
-            className="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition text-center"
+            href="/lo-trinh" 
+            className="bg-blue-600 text-white px-8 py-4 rounded-lg font-semibold hover:bg-blue-700 transition text-lg shadow-md"
           >
-            Bắt đầu làm bài
+            🎓 Học sinh: Xem lộ trình
           </Link>
 
-          <button className="bg-white text-blue-600 border border-blue-600 px-6 py-3 rounded-lg font-semibold hover:bg-blue-50 transition">
-            Xem lộ trình
-          </button>
-
-          <Link 
-            href="/dashboard" 
-            className="bg-gray-800 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-900 transition text-center"
-          >
-            Vào trang Giáo viên
-          </Link>
+          {/* Dành cho Giáo viên */}
           <Link 
             href="/upload" 
-            className="bg-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-700 transition text-center"
+            className="bg-green-600 text-white px-8 py-4 rounded-lg font-semibold hover:bg-green-700 transition text-lg shadow-md"
           >
-            Tải file ZIP
+            📁 Giáo viên: Phân tích bài thi
+          </Link>
+        </div>
+
+        {/* Đường dẫn ẩn cho quản trị */}
+        <div className="mt-16">
+          <Link href="/dashboard" className="text-gray-400 text-xs hover:underline">
+            Khu vực quản trị
           </Link>
         </div>
       </div>
